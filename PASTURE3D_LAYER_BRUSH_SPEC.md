@@ -419,6 +419,11 @@ uid in the owner id. With no Layer node found (an orphan pair), **main** is show
   two `layer_move` calls, and its undo must replay the inverse moves **in reverse order**, or the pair comes
   back swapped. Record the list of `(from, to)` steps as data and invert it (the Bake All undo precedent),
   in one undo action.
+- **Only the pair's own two rows form the unit** (`unit_owner_of`: owner `<uid>` or `<uid>#base`).
+  Affiliated rows under the same prefix, such as the members' `<uid>#graph_color` row, are listed as their
+  own entries with their own visibility, lock, opacity and blend, while still counting as Layer-owned for
+  rename / remove / Clear (`pair_owner_of`). Grouping them hid the colour row behind the Height entry, whose
+  eye then hid the colour (fixed 2026-12-02, gate `LayerBrushGate` [S]).
 - The empty-layer warning badge is suppressed on a Layer pair. An empty main row with no members is the
   normal state, not a problem.
 

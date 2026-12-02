@@ -1558,17 +1558,37 @@ static func pair_owner_of(p_layer: Pasture3DLayer) -> String:
 	return oid.get_slice("#", 0) if oid.begins_with(LAYER_BRUSH_OWNER_PREFIX) else ""
 
 
-## Movement units, bottom to top, as [first, last] index ranges. A Layer brush's adjacent rows are one unit;
-## every other row is its own. Index 0 (the terrain's Base) is always alone.
+## The main owner when `p_layer` is one of a Layer brush's OWN two rows (main or `#base`), else "". Narrower
+## than `pair_owner_of`, which also answers for affiliated rows such as the members' `#graph_color` row: those
+## belong to the Layer (rename and remove are still refused) but hold a different map type, so they are listed
+## and toggled on their own. Grouping them into the pair hid the colour row behind the Height entry, and that
+## entry's eye then hid the colour.
+static func unit_owner_of(p_layer: Pasture3DLayer) -> String:
+	var po := pair_owner_of(p_layer)
+	if po == "":
+		return ""
+	var oid: String = p_layer.get_owner_id()
+	return po if (oid == po or oid == po + LAYER_BASE_SUFFIX) else ""
+
+
+## Gate control (LayerBrushGate [S]): group every row under the Layer's prefix, affiliated rows included.
+static var group_affiliated_rows := false
+
+
+## Movement units, bottom to top, as [first, last] index ranges. A Layer brush's own adjacent rows (main and
+## base) are one unit; every other row, an affiliated `#graph_color` row included, is its own. Index 0 (the
+## terrain's Base) is always alone.
 static func stack_units(p_stack: Pasture3DLayerStack) -> Array:
+	var key := func(p_l: Pasture3DLayer) -> String:
+		return pair_owner_of(p_l) if group_affiliated_rows else unit_owner_of(p_l)
 	var out: Array = []
 	var n: int = p_stack.get_layer_count()
 	var i := 0
 	while i < n:
 		var j := i
-		var po := pair_owner_of(p_stack.get_layer(i))
+		var po: String = key.call(p_stack.get_layer(i))
 		if i > 0 and po != "":
-			while j + 1 < n and pair_owner_of(p_stack.get_layer(j + 1)) == po:
+			while j + 1 < n and key.call(p_stack.get_layer(j + 1)) == po:
 				j += 1
 		out.append([i, j])
 		i = j + 1
