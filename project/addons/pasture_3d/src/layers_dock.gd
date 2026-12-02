@@ -259,7 +259,8 @@ func _unit_rows(p_idx: int) -> PackedInt32Array:
 ## REPLACE is what makes it "the Layer's result" rather than an offset.
 func _blend_row(p_idx: int) -> int:
 	var stack := _stack()
-	var po := Pasture3DLayerBrush.pair_owner_of(stack.get_layer(p_idx)) if stack else ""
+	# Only the pair's own rows redirect: an affiliated colour row's blend is its own.
+	var po := Pasture3DLayerBrush.unit_owner_of(stack.get_layer(p_idx)) if stack else ""
 	if po == "":
 		return p_idx
 	var m: int = stack.find_layer_by_owner(po)

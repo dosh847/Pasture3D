@@ -12,11 +12,14 @@
 #   [Q] a duplicated Layer brush takes a fresh uid and its own rows
 #   [R] unit moves carry the pair together, and their inverse restores the exact order; delete removes both
 #       rows and re-entering restores the same objects
+#   [S] the members' `#graph_color` row, created right above the pair, is NOT part of the pair's dock unit: it
+#       is its own entry, the pair's unit rows (what the dock's eye/lock/opacity reach) exclude it, and it is
+#       still owned by the Layer; control: grouping every prefixed row puts it back in the pair
 #
 # Run: Godot_v4.7-stable_win64_console.exe --headless --path project res://bench/LayerBrushGate.tscn
 extends Node
 
-const CRITERIA := 8
+const CRITERIA := 9
 
 var _fail := 0
 var _ran := 0
@@ -32,7 +35,7 @@ func _ready() -> void:
 	add_child(_terrain)
 	_terrain.data.add_region_blankp(Vector3.ZERO)
 	_terrain.data.ensure_layer_stack()
-	for f in [_a, _c, _d, _e, _f, _j, _q, _r]:
+	for f in [_a, _c, _d, _e, _f, _j, _q, _r, _s]:
 		await f.call()
 	if _ran != CRITERIA:
 		_check("completed", false, "%d of %d criteria ran" % [_ran, CRITERIA])
@@ -227,3 +230,45 @@ func _r() -> void:
 	_check("R delete/undo", gone and back, "removed %s restored %s" % [gone, back])
 	lb.free()
 	_ran += 1
+
+
+func _s() -> void:
+	var d := _terrain.data
+	var lb := _layer_brush("S")
+	await _settle()
+	var st := _stack()
+	var main_i := _idx(lb.layer_owner_id())
+	var col_owner := lb.layer_owner_id() + "#graph_color"
+	var ci: int = d.create_owned_layer_typed(col_owner, "S colour", Pasture3DLayer.REPLACE, 2)
+	# The first Color row also makes the terrain's Color Base, which can land between; put the colour row
+	# directly above the pair, where the demo island has it.
+	if ci != main_i + 1:
+		d.layer_move(ci, main_i + 1)
+	main_i = _idx(lb.layer_owner_id())
+	ci = d.find_layer_by_owner(col_owner)
+	var adjacent := ci == main_i + 1
+	var units := Pasture3DLayerBrush.stack_units(st)
+	var pu := Pasture3DLayerBrush.unit_index_of(units, main_i)
+	var cu := Pasture3DLayerBrush.unit_index_of(units, ci)
+	var rows := Pasture3DLayerBrush.unit_rows(st, main_i)
+	var pair_only := rows.size() == 2 and rows.has(_idx(lb.base_owner_id())) and rows.has(main_i) and not rows.has(ci)
+	var own_entry := cu != pu and Pasture3DLayerBrush.shown_row(st, units[cu], {}) == ci
+	var owned := Pasture3DLayerBrush.pair_owner_of(st.get_layer(ci)) == lb.layer_owner_id() \
+			and Pasture3DLayerBrush.unit_owner_of(st.get_layer(ci)) == ""
+	# What the dock's eye does: set_visible on every unit row of the shown entry.
+	for r in rows:
+		st.get_layer(r).set_visible(false)
+	var colour_visible := st.get_layer(ci).is_visible()
+	for r in rows:
+		st.get_layer(r).set_visible(true)
+	Pasture3DLayerBrush.group_affiliated_rows = true
+	var ctl_rows := Pasture3DLayerBrush.unit_rows(st, main_i)
+	Pasture3DLayerBrush.group_affiliated_rows = false
+	var ctl := ctl_rows.has(ci)
+	_check("S colour row is its own entry", adjacent and pair_only and own_entry and owned and colour_visible and ctl,
+			"adjacent %s pair-only %s own-entry %s owned %s colour-visible %s control %s" % [
+				adjacent, pair_only, own_entry, owned, colour_visible, ctl])
+	d.layer_remove(ci)
+	lb.free()
+	_ran += 1
+
