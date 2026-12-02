@@ -75,9 +75,16 @@ static func source_of(p_graph, p_to: int, p_port: int) -> Dictionary:
 ## working unchanged (§9.1 rule 2). `p_input` is the absolute surface the graph reads, so a sink's mask
 ## sees the same ground the bake does.
 ##
+## `p_opts` (all optional), used by Pasture3DColorBrush, whose whole output is its Color Sinks:
+## - "direct_color": bool — a keyless Color Sink writes the host's OWN row (`p_owner_base`), not
+##   `<base>#graph_color`. See `owner_of`.
+## - "only_color": bool — every other sink kind is skipped, with its name in the report.
+## - "stencil": PackedFloat32Array of p_gw x p_gh — multiplied into each sink's mask, so the host's outline
+##   and falloff bound and feather what the graph paints. 0 outside the host's area or clip box.
+##
 ## Returns a report: {"written": int, "sinks": int, "skipped": Array[String], "layers": PackedInt32Array}.
 static func run(p_graph, p_terrain, p_owner_base: String, p_gw: int, p_gh: int, p_rect: Rect2,
-		p_input: PackedFloat32Array, p_pretapped: Dictionary = {}) -> Dictionary:
+		p_input: PackedFloat32Array, p_pretapped: Dictionary = {}, p_opts: Dictionary = {}) -> Dictionary:
 	var report := {"written": 0, "sinks": 0, "skipped": [], "layers": PackedInt32Array()}
 	var idx := sinks_of(p_graph)
 	if idx.is_empty():
@@ -108,8 +115,18 @@ static func run(p_graph, p_terrain, p_owner_base: String, p_gw: int, p_gh: int, 
 	# composite. A scratch grid of authored words was written here to solve that and removed again: its
 	# red watch passed with the grid cut out, because there was nothing for it to fix.
 	var cleared: Dictionary = bake_cleared if bake_cleared is Dictionary else {}
+	var direct_color: bool = bool(p_opts.get("direct_color", false))
+	var only_color: bool = bool(p_opts.get("only_color", false))
+	var stencil: PackedFloat32Array = p_opts.get("stencil", PackedFloat32Array())
+	if not stencil.is_empty() and stencil.size() != p_gw * p_gh:
+		report["skipped"].append("stencil is %d cells, the grid %d; nothing written" % [stencil.size(), p_gw * p_gh])
+		return report
 	for ni in idx:
 		var sink: Pasture3DGraphNodeChannelSink = p_graph.nodes[ni]
+		if only_color and sink.sink_map_type() != Pasture3DGraphNodeChannelSink.MAPTYPE_COLOR:
+			report["skipped"].append("%s: this brush outputs colour only, so this sink does not run"
+					% _label_of(sink, ni))
+			continue
 		var warn := sink.sink_warnings()
 		if not warn.is_empty():
 			# The refusal IS the behaviour (§9.1, the negative-index rule). Named, never clamped.
@@ -121,11 +138,21 @@ static func run(p_graph, p_terrain, p_owner_base: String, p_gw: int, p_gh: int, 
 			report["skipped"].append("%s: %s" % [_label_of(sink, ni), resolved["error"]])
 			continue
 		var mask: PackedFloat32Array = resolved["mask"]
+		if not stencil.is_empty():
+			mask = _mul_fields(mask, stencil)
 		var n := _write_one(sink, ni, data, p_owner_base, p_gw, p_gh, p_rect, mask, resolved["values"],
-				report, cleared)
+				report, cleared, direct_color)
 		report["written"] = int(report["written"]) + n
 		report["sinks"] = int(report["sinks"]) + 1
 	return report
+
+
+## Cell-wise product. A NaN mask cell stays NaN, which the writers already treat as "off".
+static func _mul_fields(p_a: PackedFloat32Array, p_b: PackedFloat32Array) -> PackedFloat32Array:
+	var out := p_a.duplicate()
+	for i in range(mini(out.size(), p_b.size())):
+		out[i] = out[i] * p_b[i]
+	return out
 
 
 static func _label_of(p_sink, p_index: int) -> String:
@@ -532,12 +559,24 @@ static func _adopt_legacy_indexed_layer(p_data, p_owner: String, p_owner_base: S
 ## The owner id of the layer `p_sink` writes for the brush whose owner base is `p_owner_base`: the base,
 ## the sink kind's suffix, and `:layer_key` when it has one. The ONE rule: the writer creates layers under
 ## it, and the Layers dock asks it which tool layers a graph still targets.
-static func owner_of(p_sink, p_owner_base: String) -> String:
-	var owner: String = "%s%s" % [p_owner_base, p_sink.sink_owner_suffix()]
+##
+## `p_direct_color`: the host's own row IS a colour row (Pasture3DColorBrush, alone or as a member of a Color
+## Pasture3DLayerBrush), so a keyless Color Sink writes that row itself. Its output is the brush's paint, not
+## a side layer beside it. A keyed Color Sink still gets its own `#graph_color:<key>` row.
+static func owner_of(p_sink, p_owner_base: String, p_direct_color: bool = false) -> String:
 	var key: String = p_sink.layer_key if "layer_key" in p_sink else ""
+	if p_direct_color and key == "" and p_sink.sink_map_type() == Pasture3DGraphNodeChannelSink.MAPTYPE_COLOR:
+		return p_owner_base
+	var owner: String = "%s%s" % [p_owner_base, p_sink.sink_owner_suffix()]
 	if key != "":
 		owner += ":" + key
 	return owner
+
+
+## Whether `p_brush`'s keyless Color Sinks write its own row (see `owner_of`).
+static func brush_paints_color_directly(p_brush) -> bool:
+	return p_brush != null and p_brush.has_method("graph_color_sinks_paint_own_row") \
+			and p_brush.graph_color_sinks_paint_own_row()
 
 
 ## Every layer owner id `p_brush`'s graph modifiers write through their channel sinks. Disabled modifiers
@@ -547,19 +586,20 @@ static func owners_for_brush(p_brush) -> Array[String]:
 	if p_brush == null or not p_brush.has_method("graph_sink_owner_base"):
 		return out
 	var base: String = p_brush.graph_sink_owner_base()
+	var direct := brush_paints_color_directly(p_brush)
 	for m in p_brush.modifiers:
 		if m is Pasture3DNodeGraph and m.graph != null:
-			for o in owners_for_graph(m.graph, base):
+			for o in owners_for_graph(m.graph, base, direct):
 				if not out.has(o):
 					out.append(o)
 	return out
 
 
 ## The layer owner ids one graph's channel sinks write under the owner base `p_owner_base`.
-static func owners_for_graph(p_graph, p_owner_base: String) -> Array[String]:
+static func owners_for_graph(p_graph, p_owner_base: String, p_direct_color: bool = false) -> Array[String]:
 	var out: Array[String] = []
 	for ni in sinks_of(p_graph):
-		var o := owner_of(p_graph.nodes[ni], p_owner_base)
+		var o := owner_of(p_graph.nodes[ni], p_owner_base, p_direct_color)
 		if not out.has(o):
 			out.append(o)
 	return out
@@ -585,7 +625,7 @@ static func coverage_color(p_c: Color, p_mask: float) -> Color:
 
 static func _write_one(p_sink, p_index: int, p_data, p_owner_base: String, p_gw: int, p_gh: int,
 		p_rect: Rect2, p_mask: PackedFloat32Array, p_values: Dictionary, p_report: Dictionary,
-		p_cleared: Dictionary) -> int:
+		p_cleared: Dictionary, p_direct_color: bool = false) -> int:
 	# STEP 1 — resolve/create. A sink has exactly TWO possible layer identities: its `layer_key`, or the
 	# DEFAULT for its kind on this brush. It creates a layer only when the one it names does not exist.
 	#
@@ -606,11 +646,22 @@ static func _write_one(p_sink, p_index: int, p_data, p_owner_base: String, p_gw:
 	# The suffix stays in both forms, so a Control Sink and a Color Sink that happen to share a key
 	# still get their own layers — different map types could not share a tile format anyway.
 	var key: String = p_sink.layer_key if "layer_key" in p_sink else ""
-	var owner := owner_of(p_sink, p_owner_base)
+	var owner := owner_of(p_sink, p_owner_base, p_direct_color)
 	var label: String = key if key != "" else p_sink.sink_layer_label()
-	_adopt_legacy_indexed_layer(p_data, owner, p_owner_base, p_sink, p_index)
-	var layer_id: int = p_data.create_owned_layer_typed(owner, label, Pasture3DGraphNodeChannelSink.BLEND_REPLACE,
-			p_sink.sink_map_type())
+	var layer_id: int = -1
+	if owner == p_owner_base:
+		# The host's own row: it exists (the host's bake made it) and is named after the host, so it is found,
+		# never created here. A row of another type is refused rather than written: colour into a height row
+		# would read as heights.
+		layer_id = p_data.find_layer_by_owner(owner)
+		var stack = p_data.get_layer_stack() if layer_id >= 0 else null
+		if stack == null or stack.get_layer(layer_id).get_map_type() != Pasture3DGraphNodeChannelSink.MAPTYPE_COLOR:
+			p_report["skipped"].append("%s: the brush's own row is missing or is not a Color row" % _label_of(p_sink, p_index))
+			return 0
+	else:
+		_adopt_legacy_indexed_layer(p_data, owner, p_owner_base, p_sink, p_index)
+		layer_id = p_data.create_owned_layer_typed(owner, label, Pasture3DGraphNodeChannelSink.BLEND_REPLACE,
+				p_sink.sink_map_type())
 	if layer_id < 0:
 		p_report["skipped"].append("%s: no layer could be reserved" % _label_of(p_sink, p_index))
 		return 0

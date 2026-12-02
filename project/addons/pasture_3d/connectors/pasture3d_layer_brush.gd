@@ -121,6 +121,11 @@ func _supports_modifiers() -> bool:
 	return true
 
 
+## Only a Height Layer runs its own stack (stage 1), so only it has deferrable work of its own.
+func _stack_defers() -> bool:
+	return layer_type == LayerType.HEIGHT and super()
+
+
 ## Bake Scale reaches 8x and 16x here. A Layer's stack spans the landscape, and its large-feature noise still
 ## gets enough samples per period at those spacings; the PERIOD_SAMPLES_MIN cap still steps a finer one down.
 func _max_bake_scale_index() -> int:
@@ -153,6 +158,119 @@ func _clear_layer_button() -> void:
 ## The last Bake All Brushes run's report. Not stored in the scene: it describes a run, not a setting. Set by
 ## both entry points, so the editor button and a script see the same thing.
 var last_bake_report: Dictionary = {}
+
+## ---- Layer Type -------------------------------------------------------------------------------------------
+
+## Append only: the int is stored, and matches Pasture3DData.MapType (HEIGHT 0, CONTROL 1, COLOR 2).
+enum LayerType { HEIGHT, CONTROL, COLOR }
+
+## What this Layer's rows hold, and so which brushes beneath it are members. Height: height brushes (Mound,
+## Plow, ...) and the Layer's own modifier stack. Control: Splat brushes, painting texture. Color: Color
+## brushes, whose graph Color Sinks paint the Layer's row. A brush of another type under this node keeps its
+## own layer and shows a warning. Only a Height Layer runs its own stack; the others hide it.
+##
+## Changing it empties both rows (a tile format cannot be converted), retypes them, rebinds the brushes
+## beneath and re-bakes. Undo sets it back and re-bakes the same way.
+@export var layer_type: LayerType = LayerType.HEIGHT:
+	set(v):
+		if layer_type == v:
+			return
+		layer_type = v
+		notify_property_list_changed()
+		update_configuration_warnings()
+		if _ready_done:
+			_apply_layer_type()
+
+
+## The Pasture3DData map type of this Layer's rows. Members must paint the same one
+## (`Pasture3DTerrainBrush._layer_type_mismatch`).
+func layer_map_type() -> int:
+	return int(layer_type)
+
+
+## Bring the rows and the membership in line with `layer_type`, then re-bake.
+func _apply_layer_type() -> void:
+	if not is_configured():
+		return
+	ensure_rows()
+	_base_key = ""
+	_base_box = AABB()
+	_base_change = AABB()
+	# Every painting brush whose nearest Layer is this one: the members that no longer match leave for a free
+	# layer of their own type, and the ones that now match join.
+	if is_inside_tree():
+		for n in get_tree().get_nodes_in_group(BRUSH_GROUP):
+			if n != self and is_instance_valid(n) and is_ancestor_of(n) and n._paints() and n._layer_brush_host() == self:
+				n._sync_layer_host()
+				n.update_configuration_warnings()
+	if Engine.is_editor_hint():
+		_schedule_refresh()
+	else:
+		bake_layer(false)
+
+
+## Gate control (LayerBrushTypeGate): rows keep the type they were made with.
+var no_retype: bool = false
+
+
+## Rows created under another type are REPLACED, in place, by fresh rows of `layer_type`: same index, name,
+## visibility, lock, opacity and blend, no tiles. Replaced rather than retyped with `set_map_type`, because
+## creating a Control or Color row through `create_owned_layer_typed` is what makes the terrain's dense base
+## of that type, without which the row has nothing to composite over.
+func _retype_rows() -> void:
+	var stack := _stack()
+	if stack == null:
+		return
+	var want := layer_map_type()
+	if no_retype:
+		return
+	var stale: Array = [] # [old layer, index, owner], base first
+	for owner in [base_owner_id(), layer_owner_id()]:
+		var idx: int = stack.find_layer_by_owner(owner)
+		if idx >= 0 and stack.get_layer(idx).get_map_type() != want:
+			stale.append([stack.get_layer(idx), idx, owner])
+	if stale.is_empty():
+		return
+	var regions := {}
+	var old_types := {}
+	for e in stale:
+		var old: Pasture3DLayer = e[0]
+		old_types[old.get_map_type()] = true
+		for loc in old.get_region_locations():
+			regions[loc] = true
+		old.set_owner_id(String(e[2]) + "#retyping") # frees the owner id for the fresh row
+	var before: Array = stack.get_layers().duplicate()
+	var fresh := {}
+	for e in stale:
+		var old: Pasture3DLayer = e[0]
+		var ni: int = terrain.data.create_owned_layer_typed(e[2], old.get_layer_name(), old.get_blend_mode(), want)
+		if ni < 0:
+			old.set_owner_id(e[2])
+			continue
+		var nl: Pasture3DLayer = stack.get_layer(ni)
+		nl.set_visible(old.is_visible())
+		nl.set_locked(old.is_locked())
+		nl.set_opacity(old.get_opacity())
+		fresh[old] = nl
+	if fresh.is_empty():
+		return
+	# The fresh rows were appended (and possibly a new dense base with them). Put each fresh row where its
+	# old one was, drop the old ones, and keep anything else that appeared.
+	var placed := {}
+	var layers: Array = []
+	for l in before:
+		if fresh.has(l):
+			layers.append(fresh[l])
+			placed[fresh[l]] = true
+		else:
+			layers.append(l)
+	for l in stack.get_layers():
+		if not before.has(l) and not placed.has(l):
+			layers.append(l)
+	_swap_layers(stack, layers, regions)
+	for t in old_types:
+		terrain.data.update_maps(int(t), false, false)
+
 
 ## ---- Stage 1: the base (§6.1, phase 3) ------------------------------------------------------------------
 
@@ -760,6 +878,11 @@ func bake_base() -> bool:
 	if _base_committed_in_run and not _deferred_repass:
 		last_base_decision = "fresh"
 		return false
+	if layer_type != LayerType.HEIGHT:
+		# The stack solves heights. A Control or Color Layer has no stage 1: its base row stays empty and its
+		# members paint over the rows below as any free layer's would.
+		last_base_decision = "not_height"
+		return false
 	ensure_rows()
 	_connect_region_signal()
 	var t0 := Time.get_ticks_usec()
@@ -1102,6 +1225,12 @@ func _base_profile(p_inp: Dictionary) -> PackedFloat64Array:
 	return Pasture3DUtil.layer_footprint_profile(pts, widths, closed, gw, gh, min_x, min_z, vs, margin)
 
 
+const _HEIGHT_ONLY_PROPERTIES: Array[StringName] = [
+	&"extent_mode", &"modifier_margin", &"live_preview_resolution", &"bake_scale", &"modifiers",
+	&"selected_regions", &"_select_regions_btn", &"_stop_select_regions_btn",
+]
+
+
 const _HIDDEN_BRUSH_PROPERTIES: Array[StringName] = [
 	&"corner_radius", &"crease_smoothing", &"snap_to_surface", &"surface_offset", &"_snap_btn",
 	&"_add_spline_btn", &"_add_water_btn", &"_add_layer_btn", &"_toggle_tangents_btn", &"_make_unique_btn",
@@ -1122,6 +1251,9 @@ func _validate_property(property: Dictionary) -> void:
 		property.usage &= ~PROPERTY_USAGE_EDITOR
 	if property.name == "_stop_select_regions_btn" and not select_regions_active:
 		property.usage &= ~PROPERTY_USAGE_EDITOR
+	# The stack and everything that shapes it are height-only (stage 1).
+	if layer_type != LayerType.HEIGHT and StringName(property.name) in _HEIGHT_ONLY_PROPERTIES:
+		property.usage &= ~PROPERTY_USAGE_EDITOR
 
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -1132,6 +1264,9 @@ func _get_configuration_warnings() -> PackedStringArray:
 		w.append("The Pasture3D terrain has no regions yet — add regions in Pasture3D first.")
 	for v in _violations:
 		w.append("Refused: %s" % v["message"])
+	if layer_type != LayerType.HEIGHT and not modifiers.is_empty():
+		w.append("Only a Height Layer runs its own modifier stack; this %s Layer ignores its %d modifier(s)."
+				% ["Control" if layer_type == LayerType.CONTROL else "Color", modifiers.size()])
 	if extent_mode == ExtentMode.WHOLE_REGION and is_instance_valid(terrain) and terrain.data != null:
 		var valid := _valid_selection()
 		if valid.is_empty():
@@ -1165,11 +1300,15 @@ func ensure_rows() -> void:
 		return
 	var d: Pasture3DData = terrain.data
 	var existed: bool = d.find_layer_by_owner(layer_owner_id()) >= 0 and d.find_layer_by_owner(base_owner_id()) >= 0
+	var mt := layer_map_type()
 	# Base first: `add_layer` appends, so a fresh pair is created already adjacent and in the right order.
-	if d.create_owned_layer_typed(base_owner_id(), str(name), BLEND_REPLACE, PASTURE_3D_MAPTYPE_HEIGHT) < 0:
+	if d.create_owned_layer_typed(base_owner_id(), str(name), BLEND_REPLACE, mt) < 0:
 		return
-	if d.create_owned_layer_typed(layer_owner_id(), str(name), int(_blend_mode) if not existed else BLEND_REPLACE, PASTURE_3D_MAPTYPE_HEIGHT) < 0:
+	if d.create_owned_layer_typed(layer_owner_id(), str(name), int(_blend_mode) if not existed else BLEND_REPLACE, mt) < 0:
 		return
+	# `create_owned_layer_typed` returns an existing owner's row whatever its type, so rows made before a Layer
+	# Type change (or by an older scene) are retyped here.
+	_retype_rows()
 	_repair_pair(existed)
 
 

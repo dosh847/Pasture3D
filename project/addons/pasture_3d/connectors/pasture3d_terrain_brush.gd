@@ -1362,16 +1362,37 @@ func _layer_brush_host() -> Node:
 func _hosted_by() -> Node:
 	if _layer_brush_refusal_reason() != "":
 		return null
-	return _layer_brush_host()
+	var host := _layer_brush_host()
+	if host != null and layer_type_membership_enabled and _layer_type_mismatch(host) != "":
+		return null
+	return host
+
+
+## Gate control (LayerBrushTypeGate): off, a Layer brush hosts brushes of any map type.
+static var layer_type_membership_enabled := true
 
 
 ## Why this brush cannot join a Layer brush, or "" when it can. Overridden by Pasture3DRoadBrush (D13).
+## The map-type rule depends on the host, so it is `_layer_type_mismatch`, not here.
 func _layer_brush_refusal_reason() -> String:
 	if not _paints():
 		return "It paints nothing."
-	if _map_type() != PASTURE_3D_MAPTYPE_HEIGHT:
-		return "Layer brushes host height brushes only."
 	return ""
+
+
+const _MAP_TYPE_NAMES: PackedStringArray = ["height", "control", "color"]
+
+
+## "" when this brush paints the map type `p_host`'s rows hold, else why not. A Layer brush hosts brushes of
+## its own Layer Type only: a Height Layer the height brushes, a Control Layer the Splats, a Color Layer the
+## Color brushes.
+func _layer_type_mismatch(p_host: Node) -> String:
+	var want: int = p_host.layer_map_type() if p_host.has_method(&"layer_map_type") else PASTURE_3D_MAPTYPE_HEIGHT
+	var mt := _map_type()
+	if mt == want:
+		return ""
+	return "Layer brush '%s' is a %s layer and this brush paints %s." % [p_host.name,
+			_MAP_TYPE_NAMES[clampi(want, 0, 2)], _MAP_TYPE_NAMES[clampi(mt, 0, 2)]]
 
 
 func _layer_brush_membership_warnings() -> PackedStringArray:
@@ -1380,6 +1401,8 @@ func _layer_brush_membership_warnings() -> PackedStringArray:
 		return out
 	var host := _layer_brush_host()
 	var reason := _layer_brush_refusal_reason()
+	if host != null and reason == "":
+		reason = _layer_type_mismatch(host)
 	if host != null and reason != "":
 		out.append("Not a member of Layer brush '%s': %s This brush keeps its own layer." % [host.name, reason])
 	if _last_layer_refusal != "":
@@ -3832,8 +3855,9 @@ func _frozen_sink_owners(owner: String) -> Dictionary:
 		for m in t.modifiers:
 			if not (m is Pasture3DNodeGraph and m.graph != null and m.is_active()):
 				continue
-			var will_run: bool = m.evaluation != Pasture3DNode.Evaluation.FROZEN or m.sinks_requested
-			for o in Pasture3DGraphChannelSinks.owners_for_graph(m.graph, owner):
+			var will_run: bool = (m.evaluation != Pasture3DNode.Evaluation.FROZEN or m.sinks_requested
+					or t._sinks_always_run())
+			for o in Pasture3DGraphChannelSinks.owners_for_graph(m.graph, owner, t.graph_color_sinks_paint_own_row()):
 				if will_run:
 					runs[o] = true
 				else:
@@ -6819,7 +6843,8 @@ func _sink_rows_cleared(m) -> bool:
 		return false
 	if not is_instance_valid(terrain) or terrain.data == null or not terrain.data.has_method("get_layer_stack"):
 		return false
-	var owners := Pasture3DGraphChannelSinks.owners_for_graph(m.graph, graph_sink_owner_base())
+	var owners := Pasture3DGraphChannelSinks.owners_for_graph(m.graph, graph_sink_owner_base(),
+			graph_color_sinks_paint_own_row())
 	if owners.is_empty():
 		return false
 	var stack = terrain.data.get_layer_stack()
@@ -7166,6 +7191,19 @@ func _apply_road_step(p_step: Dictionary, p_vals: PackedFloat32Array,
 ## The owner id this brush's graph sink layers are named from (Pasture3DGraphChannelSinks.owner_of).
 func graph_sink_owner_base() -> String:
 	return _layer_owner if _layer_owner != "" else BRUSH_OWNER_PREFIX + str(name)
+
+
+## True when this brush's keyless Color Sinks write its OWN row rather than a `#graph_color` row beside it
+## (Pasture3DGraphChannelSinks.owner_of). Pasture3DColorBrush, whose row is a colour row.
+func graph_color_sinks_paint_own_row() -> bool:
+	return false
+
+
+## True when this brush runs its graphs' sinks on every bake whatever their Evaluation, so a Frozen graph
+## never keeps its row out of the pre-bake clear (`_frozen_sink_owners`). Pasture3DColorBrush: the sinks
+## are its paint, and a cleared row that was not repainted would be a hole.
+func _sinks_always_run() -> bool:
+	return false
 
 
 func _run_graph_sinks(p_graph, p_gw: int, p_gh: int, p_rect: Rect2, p_z: PackedFloat32Array,

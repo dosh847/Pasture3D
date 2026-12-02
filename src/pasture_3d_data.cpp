@@ -1074,7 +1074,7 @@ void Pasture3DData::load_directory(const String &p_dir) {
 			bool legacy = false;
 			const String path = region_file_path(p_dir, on_disk[0], &legacy);
 			Ref<Pasture3DRegion> first = path.is_empty() ? Ref<Pasture3DRegion>() :
-					ResourceLoader::get_singleton()->load(path, "", ResourceLoader::CACHE_MODE_IGNORE);
+					Ref<Pasture3DRegion>(ResourceLoader::get_singleton()->load(path, "", ResourceLoader::CACHE_MODE_IGNORE));
 			size = first.is_valid() ? first->get_region_size() : 0;
 		}
 		if (size > 0) {

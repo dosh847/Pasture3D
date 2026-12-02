@@ -116,7 +116,7 @@ The `owner#suffix` form is the existing affiliated-row convention (graph sinks' 
 ### 4.1 Rule
 
 A node **M** is a member of Layer **L** iff:
-- `M is Pasture3DTerrainBrush`, `M._paints()`, `M._map_type() == TYPE_HEIGHT`,
+- `M is Pasture3DTerrainBrush`, `M._paints()`, `M._map_type() == L.layer_map_type()` (TYPE_HEIGHT until §14),
   `not (M is Pasture3DRoadBrush)`, `M.terrain == L.terrain`, and
 - L is M's nearest `Pasture3DLayerBrush` ancestor.
 
@@ -552,3 +552,50 @@ Perf numbers need asking first (memory: *ask before perf tests*). No gate above 
 ## 13. Open questions
 
 None open.
+
+---
+
+## 14. Layer Type (2026-12-02)
+
+`layer_type: LayerType { HEIGHT, CONTROL, COLOR }` (append only; the ints are `Pasture3DData.MapType`). Default
+Height, so every existing scene is unchanged.
+
+| Type | Rows | Members | Own stack (stage 1) |
+|---|---|---|---|
+| Height | both Height | height brushes (Mound, Plow, ...) | runs, as §6 |
+| Control | both Control | `Pasture3DSplat` | none: base row stays empty, stack properties hidden |
+| Color | both Color | `Pasture3DColorBrush` | none, as Control |
+
+- **Membership** is §4.1 with the type test against the host: `_layer_type_mismatch(host)`. A brush of
+  another type under the Layer keeps its own layer and warns ("Layer brush 'X' is a color layer and this
+  brush paints height.").
+- **Changing the type** replaces both rows *in place* (`_retype_rows`): same index, name, visibility, lock,
+  opacity and blend, no tiles. Replaced, not `set_map_type`, because `create_owned_layer_typed` is what makes
+  the terrain's dense Control/Color base. Then every painting brush whose nearest Layer is this one
+  re-syncs (members that no longer match leave for a free layer; ones that now match join) and the Layer
+  re-bakes. Undo sets the value back through the same setter.
+- **The pair stays a pair** for every type, so the dock's one-row view (§8.4) is unchanged.
+
+### 14.1 Pasture3DColorBrush
+
+A closed-loop area brush (like Splat) whose map type is COLOR and whose whole output is its graphs' **Color
+Sinks**. It writes no height; a graph Output, if present, is never read.
+
+- **Reads:** the Input node gets the terrain's composited height under the loop, every visible height row
+  included (`composite_height_below(layer_count, ...)`), so masks (Slope, altitude Mask, ...) see the
+  finished ground.
+- **Writes:** a keyless Color Sink writes the brush's *own* row (`Pasture3DGraphChannelSinks.owner_of`,
+  `direct_color`), not a `#graph_color` side row. Under a Color Layer that row is the Layer's main row, so
+  members compose in member order through the bake-wide cleared set. A keyed Color Sink keeps its own row.
+  Control/Hole/Nav sinks are skipped with a warning (`only_color`); non-graph modifiers are ignored.
+- **Bounds:** the loop's falloff × `strength` is multiplied into every sink's mask (`stencil`), zeroed off
+  the terrain and outside a rect bake's clip box.
+- **Evaluation:** sinks run on every bake, Frozen or Live (`_sinks_always_run`), inline on the main thread
+  (`_stack_defers` false). A colour edit refreshes the brush's whole row.
+- **New nodes** get a starter graph: Input → Slope (≥ 30°) → Color Sink (grey).
+- **Known limit:** a height edit under a Color brush does not repaint it on its own; Refresh / Bake does.
+
+Gate: `bench/LayerBrushTypeGate.tscn` [A]–[H], with controls (`no_retype`,
+`layer_type_membership_enabled`, `direct_color_enabled`, `stencil_enabled`, a loaded brush for the starter
+graph).
+
