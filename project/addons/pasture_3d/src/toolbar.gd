@@ -36,6 +36,8 @@ const PLACEABLE_BRUSHES: Array[Dictionary] = [
 	{ "label":"Trough", "script":"res://addons/pasture_3d/connectors/pasture3d_trough.gd", "icon":"res://addons/pasture_3d/icons/brush_trough.svg", "offset":-10.0 },
 	{ "label":"Plow",   "script":"res://addons/pasture_3d/connectors/pasture3d_plow.gd",   "icon":"res://addons/pasture_3d/icons/brush_plow.svg",   "offset":0.0 },
 	{ "label":"Splat",  "script":"res://addons/pasture_3d/connectors/pasture3d_splat.gd",  "icon":"res://addons/pasture_3d/icons/brush_splat.svg",  "offset":0.0 },
+	# Colour only: its graph's Color Sinks paint, reading the ground it is dropped on, so no placement lift.
+	{ "label":"Color",  "script":"res://addons/pasture_3d/connectors/pasture3d_color_brush.gd",  "icon":"res://addons/pasture_3d/icons/brush_splat.svg",  "offset":0.0 },
 	# Sim only ever erodes the ground it is dropped on, so like Pond it wants no placement lift.
 	{ "label":"Sim",    "script":"res://addons/pasture_3d/connectors/pasture3d_sim.gd",    "icon":"res://addons/pasture_3d/icons/brush_sim.svg",    "offset":0.0 },
 	# Offset 0: a road's plan alignment is authored ON the ground and the P1 alignment solver decides the

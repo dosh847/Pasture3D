@@ -917,6 +917,10 @@ bench/RoadSharpCornerSmoothingGate.tscn
 # A later member of a REPLACE layer fades in over earlier members with no cliff at its rim, on both routes, and an uncovered write stays bit-identical.
 bench/LayerMemberBlendGate.tscn
 
+# A Layer brush's Layer Type (Height / Control / Color) types its rows and picks its members; a Color brush's graph reads
+# the terrain height and paints only colour, into its own row or its Color Layer's row. Watched green 2026-12-02 (50 checks).
+bench/LayerBrushTypeGate.tscn
+
 # The Invert node reflects a field about its pivot on both routes, and a graph holding it stays native.
 bench/GraphInvertGate.tscn
 
