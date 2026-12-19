@@ -3,6 +3,7 @@
 #include "pasture_3d_measure.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cmath>
 #include <limits>
 #include <vector>
@@ -26,7 +27,7 @@ double percentile_of(std::vector<float> &r_v, double p_pct) {
 	const double r = std::clamp(p_pct, 0.0, 100.0) / 100.0 * (double)(n - 1);
 	const size_t i = std::min((size_t)std::floor(r), n - 1);
 	const double f = r - (double)i;
-	std::nth_element(r_v.begin(), r_v.begin() + (ptrdiff_t)i, r_v.end());
+	std::nth_element(r_v.begin(), r_v.begin() + (std::ptrdiff_t)i, r_v.end());
 	const double lo = (double)r_v[i];
 	if (f <= 0.0 || i + 1 >= n) {
 		return lo;
