@@ -395,7 +395,7 @@ TypedArray<Pasture3DRegion> Pasture3DData::get_regions_active(const bool p_copy,
 	for (const Vector2i &region_loc : _region_locations) {
 		Ref<Pasture3DRegion> region = get_region(region_loc);
 		if (region.is_valid()) {
-			region_arr.push_back(p_copy ? region->duplicate(p_deep) : region);
+			region_arr.push_back(p_copy ? region->duplicate_region(p_deep) : region);
 		}
 	}
 	return region_arr;
@@ -1664,7 +1664,7 @@ int Pasture3DData::_read_region_map_size() {
 		size = int(ps->get_setting_with_override(REGION_MAP_SIZE_SETTING));
 	}
 	// A power of two: get_region_map_index bounds-checks with a mask.
-	const int clamped = CLAMP(int(closest_power_of_2(uint32_t(MAX(size, 1)))), 32, 1024);
+	const int clamped = CLAMP(int(Math::closest_power_of_2(uint32_t(MAX(size, 1)))), 32, 1024);
 	if (clamped != size) {
 		UtilityFunctions::push_warning(vformat("Pasture3D: %s = %d is not a power of two in [32, 1024]; using %d",
 				REGION_MAP_SIZE_SETTING, size, clamped));
@@ -1896,7 +1896,7 @@ int Pasture3DData::get_water_terrain_state(const Vector2 &p_xz, const real_t p_l
 	}
 	const Vector2i local = v - loc * _region_size;
 	// A coarse region's lattice texel: its own map at local >> shift (the GPU reads the same texel upsampled).
-	const int shift = e < 0 ? ((ABS(e) - 1) >> 16) & 0x7 : 0;
+	const int shift = e < 0 ? ((Math::abs(e) - 1) >> 16) & 0x7 : 0;
 	const real_t h = height->get_pixel(local.x >> shift, local.y >> shift).r;
 	return h >= p_level + p_margin ? 2 : 3;
 }

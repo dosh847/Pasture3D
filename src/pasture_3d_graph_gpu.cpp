@@ -2486,7 +2486,7 @@ bool Pasture3DGraphGPU::eval_grid(const godot::GraphProgram &p_prog, int p_gw, i
 				// position — so both are filled here with strata_grid's exact configuration. Always built,
 				// even with no noise: the kernel reads the outcrop half unconditionally.
 				const double variation = std::clamp((double)P[9], 0.0, 1.0);
-				const double dipdir_h = (double)P[4] * (Math_PI / 180.0);
+				const double dipdir_h = (double)P[4] * (Math::PI / 180.0);
 				const double cos_h = std::cos(dipdir_h);
 				const double sin_h = std::sin(dipdir_h);
 				std::vector<float> ext((size_t)(2 * n + 2), 0.0f);
@@ -2534,7 +2534,7 @@ bool Pasture3DGraphGPU::eval_grid(const godot::GraphProgram &p_prog, int p_gw, i
 						return fail();
 					}
 				}
-				const double dipdir = (double)P[4] * (Math_PI / 180.0);
+				const double dipdir = (double)P[4] * (Math::PI / 180.0);
 				GraphDispatch d{ out, src, brk, lut_buf, GKM_STRATA, lut_n >= 2 ? lut_n : 0 };
 				d.f0 = (float)std::max((double)P[0], 0.001);
 				d.f1 = (float)strata_hardness_to_gamma((double)P[1]);
@@ -3213,7 +3213,7 @@ bool Pasture3DGraphGPU::eval_grid(const godot::GraphProgram &p_prog, int p_gw, i
 				// tan() is taken HERE, with the CPU kernel's own clamp and floor, so the shader cannot
 				// reach an infinite flank from a zero angle and the two sides cannot disagree about where
 				// the clamp sits.
-				d.f2 = (float)std::max(std::tan(std::clamp(cp.slope_angle, 0.5, 89.5) * Math_PI / 180.0), 1.0e-4);
+				d.f2 = (float)std::max(std::tan(std::clamp(cp.slope_angle, 0.5, 89.5) * Math::PI / 180.0), 1.0e-4);
 				d.f3 = (float)cp.width_scale;
 				d.f4 = (float)cp.width;
 				d.f5 = (float)std::max(cp.falloff, 0.0);

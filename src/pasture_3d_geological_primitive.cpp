@@ -37,11 +37,11 @@ inline double profile_at(int p_type, double d, double norm_x, double p_height, d
 			const double floor_ratio = 0.35;
 			if (d <= rim_pos) {
 				const double bt = d / rim_pos;
-				const double bowl = floor_ratio + (1.0 - floor_ratio) * std::pow(std::sin(bt * Math_PI * 0.5), p_steepness);
+				const double bowl = floor_ratio + (1.0 - floor_ratio) * std::pow(std::sin(bt * Math::PI * 0.5), p_steepness);
 				return p_height * bowl;
 			} else {
 				const double ft = (1.0 - d) / (1.0 - rim_pos);
-				const double flank = std::pow(std::sin(ft * Math_PI * 0.5), p_steepness);
+				const double flank = std::pow(std::sin(ft * Math::PI * 0.5), p_steepness);
 				return p_height * flank;
 			}
 		}
@@ -49,15 +49,15 @@ inline double profile_at(int p_type, double d, double norm_x, double p_height, d
 			if (d >= 1.0) {
 				return 0.0;
 			}
-			const double envelope = std::pow(std::cos(d * Math_PI * 0.5), 0.75);
+			const double envelope = std::pow(std::cos(d * Math::PI * 0.5), 0.75);
 			const double scarp_factor = 0.25;
 			double x_profile = 0.0;
 			if (norm_x < 0.0) {
 				const double st = std::clamp(-norm_x / scarp_factor, 0.0, 1.0);
-				x_profile = std::pow(std::cos(st * Math_PI * 0.5), p_steepness);
+				x_profile = std::pow(std::cos(st * Math::PI * 0.5), p_steepness);
 			} else {
 				const double dt = std::clamp(norm_x, 0.0, 1.0);
-				x_profile = std::pow(std::cos(dt * Math_PI * 0.5), 0.6);
+				x_profile = std::pow(std::cos(dt * Math::PI * 0.5), 0.6);
 			}
 			return p_height * x_profile * envelope;
 		}
@@ -85,7 +85,7 @@ PackedFloat32Array godot::geological_primitive_grid(int p_gw, int p_gh, const Re
 	}
 
 	float *w = out.ptrw();
-	const double rad = p_azimuth_degrees * (Math_PI / 180.0);
+	const double rad = p_azimuth_degrees * (Math::PI / 180.0);
 	const double cos_a = std::cos(rad);
 	const double sin_a = std::sin(rad);
 

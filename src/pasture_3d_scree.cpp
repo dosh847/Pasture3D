@@ -70,7 +70,7 @@ Array godot::scree_solve_grid(const PackedFloat32Array &p_surface, int p_gw, int
 
 	const double dx = (double)p_rect.size.x / (double)std::max(p_gw, 1);
 	const double dz = (double)p_rect.size.y / (double)std::max(p_gh, 1);
-	const double rad_to_deg_c = 180.0 / Math_PI;
+	const double rad_to_deg_c = 180.0 / Math::PI;
 
 	Pasture3DThreadPool::parallel_for_rows(p_gh, 16, [&](int z0, int z1) {
 		for (int iz = z0; iz < z1; iz++) {

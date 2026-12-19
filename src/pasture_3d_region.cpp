@@ -434,7 +434,11 @@ Dictionary Pasture3DRegion::get_data() const {
 	return dict;
 }
 
-Ref<Pasture3DRegion> Pasture3DRegion::duplicate(const bool p_deep) {
+// Named duplicate_region, not duplicate: Godot 4.8 refuses to let a GDExtension class register a
+// method that shadows a superclass member (godotengine/godot#122751), and Resource already has
+// duplicate(). The custom copy is kept because Resource::duplicate() skips the PROPERTY_USAGE_NONE
+// flags (edited/modified/deleted/location) that undo/redo needs carried over.
+Ref<Pasture3DRegion> Pasture3DRegion::duplicate_region(const bool p_deep) {
 	Ref<Pasture3DRegion> region;
 	region.instantiate();
 	if (!p_deep) {
@@ -559,7 +563,7 @@ void Pasture3DRegion::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("set_data", "data"), &Pasture3DRegion::set_data);
 	ClassDB::bind_method(D_METHOD("get_data"), &Pasture3DRegion::get_data);
-	ClassDB::bind_method(D_METHOD("duplicate", "deep"), &Pasture3DRegion::duplicate, DEFVAL(false));
+	ClassDB::bind_method(D_METHOD("duplicate_region", "deep"), &Pasture3DRegion::duplicate_region, DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("dump", "verbose"), &Pasture3DRegion::dump, DEFVAL(false));
 
 	int ro_flags = PROPERTY_USAGE_STORAGE | PROPERTY_USAGE_EDITOR | PROPERTY_USAGE_READ_ONLY;

@@ -49,12 +49,12 @@ Dictionary godot::wave_exposure_grid(const PackedFloat32Array &p_height, int p_g
 	std::vector<double> sum_e(n, 0.0), sum_f(n, 0.0);
 	std::vector<float> F(n), A(n), D(n);
 	double sum_w = 0.0;
-	const double wind = P.wind_direction * (Math_PI / 180.0);
+	const double wind = P.wind_direction * (Math::PI / 180.0);
 
 	for (int k = 0; k < P.directions; k++) {
 		// Direction k is a compass bearing the waves come FROM. Direction 0 IS the wind, so a wind on an axis
 		// gives exact axis sweeps whenever the count is a multiple of four.
-		const double a = wind + Math_TAU * (double)k / (double)P.directions;
+		const double a = wind + Math::TAU * (double)k / (double)P.directions;
 		const double c = std::cos(a - wind);
 		const double w = (1.0 - P.wind_strength) + P.wind_strength * std::pow(std::max(c, 0.0), 2.0);
 		if (w <= 0.0) {

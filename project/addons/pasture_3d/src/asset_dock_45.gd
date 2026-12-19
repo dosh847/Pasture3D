@@ -867,9 +867,9 @@ class ListEntry extends MarginContainer:
 	func get_resource_name() -> StringName:
 		if resource:
 			if resource is Pasture3DMeshAsset:
-				return (resource as Pasture3DMeshAsset).get_name()
+				return (resource as Pasture3DMeshAsset).get_asset_name()
 			elif resource is Pasture3DTextureAsset:
-				return (resource as Pasture3DTextureAsset).get_name()
+				return (resource as Pasture3DTextureAsset).get_asset_name()
 		return ""
 
 

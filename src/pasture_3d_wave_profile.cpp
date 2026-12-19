@@ -88,7 +88,8 @@ void Pasture3DWaveProfile::_fit(const real_t p_direction_deg, const real_t p_len
 	const float r = CLAMP(length_max / (float)REF_LENGTH, 0.01f, 20.f);
 	// The default sea's knobs, read from a default instance so they cannot drift from it.
 	constexpr int n = Pasture3DWaterFFT::SPECTRA;
-	Pasture3DWaterFFT *ref = memnew(Pasture3DWaterFFT);
+	// RefCounted: godot-cpp (4.8) returns a Ref from memnew, which frees it when it goes out of scope.
+	Ref<Pasture3DWaterFFT> ref = memnew(Pasture3DWaterFFT);
 	const Vector4 ref_lengths = ref->get_cascade_lengths();
 	const Vector4 ref_tiles = ref->get_cascade_tiles();
 	const float ref_depth = ref->get_depth();
@@ -100,7 +101,6 @@ void Pasture3DWaveProfile::_fit(const real_t p_direction_deg, const real_t p_len
 			ref_knobs[i][j] = ref->get_spectrum_knob(i, scaled[j]);
 		}
 	}
-	memdelete(ref);
 	const float turn = (float)p_direction_deg - ref_knobs[0][3];
 	const float target = MAX((float)p_sigma, 0.f);
 	_deriving = true;
@@ -132,7 +132,7 @@ void Pasture3DWaveProfile::_fit(const real_t p_direction_deg, const real_t p_len
 		}
 	}
 	if (_fbm.is_valid() && (p_force || !_fbm_authored)) {
-		const float k0 = (float)Math_TAU / length_max;
+		const float k0 = (float)Math::TAU / length_max;
 		for (int i = 0; i < 2; i++) {
 			_fbm->set_knob(i, "seed", Math::deg_to_rad((float)p_direction_deg));
 			_fbm->set_knob(i, "frequency", k0);
@@ -317,7 +317,7 @@ real_t Pasture3DWaveProfile::get_length_max() const {
 	}
 	if (is_fbm_active()) {
 		const float k0 = _fbm->get_knob(Pasture3DWaterFBM::SET_VERTEX, "frequency");
-		return k0 > 1e-6f ? (real_t)Math_TAU / k0 : 0.f;
+		return k0 > 1e-6f ? (real_t)Math::TAU / k0 : 0.f;
 	}
 	return 0.f;
 }

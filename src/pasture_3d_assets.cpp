@@ -106,7 +106,7 @@ void Pasture3DAssets::_set_asset_list(const AssetType p_type, const TypedArray<P
 			for (int j = filled_id + 1; j < array_size; j++) {
 				if (!list[j]) {
 					LOG(ERROR, res->get_class(), " ID ", id, " already exists. Setting '",
-							res->get_name(), "' to ID ", j,
+							res->get_asset_name(), "' to ID ", j,
 							". Textures/Meshes on the ground may be wrong. Review Asset list to ensure each have unique IDs.");
 					res->set_id(j);
 					list[j] = res;
@@ -125,7 +125,7 @@ void Pasture3DAssets::_set_asset_list(const AssetType p_type, const TypedArray<P
 		for (int i = 0; i < list.size(); i++) {
 			Ref<Pasture3DAssetResource> res = list[i];
 			int id = res.is_valid() ? res->get_id() : -1;
-			String name = res.is_valid() ? res->get_name() : "";
+			String name = res.is_valid() ? res->get_asset_name() : "";
 			LOG(DEBUG, "Asset ", i, ": ", name, ", ", res, ", stored ID: ", id);
 		}
 	}
@@ -621,8 +621,8 @@ void Pasture3DAssets::create_mesh_thumbnails(const int p_id, const Vector2i &p_s
 		Vector3 ofs = aabb.get_center();
 		aabb.position -= ofs;
 		Transform3D xform;
-		xform.basis = Basis().rotated(V3_UP, -Math_PI * 0.125f);
-		xform.basis = Basis().rotated(Vector3(1.f, 0.f, 0.f), Math_PI * 0.125f) * xform.basis;
+		xform.basis = Basis().rotated(V3_UP, -Math::PI * 0.125f);
+		xform.basis = Basis().rotated(Vector3(1.f, 0.f, 0.f), Math::PI * 0.125f) * xform.basis;
 		AABB rot_aabb = xform.xform(aabb);
 		real_t m = MAX(rot_aabb.size.x, rot_aabb.size.y) * 0.5f;
 		if (m == 0.f) {

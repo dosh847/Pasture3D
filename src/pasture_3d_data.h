@@ -327,7 +327,7 @@ public:
 	static constexpr float REGION_MAP_UNLOADED_TEXEL = 0.25f;
 	// A region id: -1 for none (or unloaded), else slot | shift << 16 | collapse << 19 | color_only << 20.
 	static int region_map_decode(const int p_value) {
-		return p_value == 0 || p_value == REGION_MAP_UNLOADED ? -1 : ABS(p_value) - 1;
+		return p_value == 0 || p_value == REGION_MAP_UNLOADED ? -1 : Math::abs(p_value) - 1;
 	}
 	static int region_id_slot(const int p_id) { return p_id < 0 ? -1 : (p_id & 0xFFFF); }
 	static bool region_id_is_coarse(const int p_id) { return p_id >= 0 && ((p_id >> 16) & 0x7) != 0; }

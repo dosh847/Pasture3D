@@ -131,7 +131,7 @@ public:
 	// Utility
 	void set_data(const Dictionary &p_data);
 	Dictionary get_data() const;
-	Ref<Pasture3DRegion> duplicate(const bool p_deep = false);
+	Ref<Pasture3DRegion> duplicate_region(const bool p_deep = false);
 	void dump(const bool verbose = false) const;
 
 protected:
