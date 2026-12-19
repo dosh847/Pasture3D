@@ -475,7 +475,7 @@ func _layer_status(p_layer: Pasture3DLayer) -> String:
 		return "orphan" if not _layer_brush_members.has(po) else ""
 	if p_layer.is_reserved() and owner.begins_with(BRUSH_OWNER_PREFIX) and not _assigned_owners.has(owner):
 		return "orphan"
-	if not p_layer.is_base() and p_layer.get_region_locations().is_empty():
+	if not p_layer.is_base_layer() and p_layer.get_region_locations().is_empty():
 		return "empty"
 	return ""
 
@@ -874,7 +874,7 @@ func _on_clear() -> void:
 		return
 	var idx: int = stack.get_active_layer()
 	var layer: Pasture3DLayer = stack.get_layer(idx)
-	if layer == null or layer.is_base():
+	if layer == null or layer.is_base_layer():
 		return
 	if _is_layer_brush_row(idx):
 		var lb := _layer_brush_node(idx)
@@ -947,7 +947,7 @@ func _apply_clear(p_idx: int) -> void:
 	if not d or not stack:
 		return
 	var layer: Pasture3DLayer = stack.get_layer(p_idx)
-	if layer == null or layer.is_base():
+	if layer == null or layer.is_base_layer():
 		return
 	# Snapshot the covered regions BEFORE the wipe: recomposite has to run over what the layer USED to
 	# cover, and after set_tiles({}) that list is empty (the trap Pasture3DData::layer_remove avoids too).

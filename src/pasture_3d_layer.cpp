@@ -517,7 +517,10 @@ void Pasture3DLayer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_tile_size", "tile_size"), &Pasture3DLayer::set_tile_size);
 	ClassDB::bind_method(D_METHOD("get_tile_size"), &Pasture3DLayer::get_tile_size);
 	ClassDB::bind_method(D_METHOD("set_base", "is_base"), &Pasture3DLayer::set_base);
-	ClassDB::bind_method(D_METHOD("is_base"), &Pasture3DLayer::is_base);
+	// Bound as is_base_layer: Godot 4.8 treats a method and a property of the same name as one
+	// member registered twice ("already has member"). The property keeps the name "is_base" so
+	// layers saved before 4.8 still load their base flag.
+	ClassDB::bind_method(D_METHOD("is_base_layer"), &Pasture3DLayer::is_base);
 
 	ClassDB::bind_method(D_METHOD("set_sample", "region_location", "pixel", "value", "weight"), &Pasture3DLayer::set_sample, DEFVAL(1.f));
 	ClassDB::bind_method(D_METHOD("set_sample_color", "region_location", "pixel", "color", "weight"), &Pasture3DLayer::set_sample_color, DEFVAL(1.f));
@@ -554,6 +557,6 @@ void Pasture3DLayer::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::STRING, "layer_uid", PROPERTY_HINT_NONE, "", ro_flags), "set_layer_uid", "get_layer_uid");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "map_type", PROPERTY_HINT_ENUM, "Height,Control,Color", ro_flags), "set_map_type", "get_map_type");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "tile_size", PROPERTY_HINT_NONE, "", ro_flags), "set_tile_size", "get_tile_size");
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "is_base", PROPERTY_HINT_NONE, "", ro_flags), "set_base", "is_base");
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "is_base", PROPERTY_HINT_NONE, "", ro_flags), "set_base", "is_base_layer");
 	ADD_PROPERTY(PropertyInfo(Variant::DICTIONARY, "tiles", PROPERTY_HINT_NONE, "", ro_flags), "set_tiles", "get_tiles");
 }

@@ -1105,7 +1105,7 @@ Ref<Image> Pasture3DUtil::build_shore_sdf(const PackedVector2Array &p_poly, cons
 									continue;
 								}
 								// Only the ring this k added; the interior was covered already.
-								if (k > 1 && ABS(cx - pcx) < k && ABS(cz - pcz) < k) {
+								if (k > 1 && Math::abs(cx - pcx) < k && Math::abs(cz - pcz) < k) {
 									continue;
 								}
 								const int c = cz * cgx + cx;
@@ -1132,7 +1132,7 @@ Ref<Image> Pasture3DUtil::build_shore_sdf(const PackedVector2Array &p_poly, cons
 
 	// --- chamfer the rest -----------------------------------------------------
 	const float d_ortho = (float)texel;
-	const float d_diag = (float)(texel * Math_SQRT2);
+	const float d_diag = (float)(texel * Math::SQRT2);
 	for (int iz = 0; iz < n; iz++) {
 		for (int ix = 0; ix < n; ix++) {
 			const int i = iz * n + ix;
@@ -1184,7 +1184,7 @@ Ref<Image> Pasture3DUtil::build_shore_sdf(const PackedVector2Array &p_poly, cons
 		const double sd = (double)d[i] * (ins[i] == 1 ? -1.0 : 1.0);
 		double t; // in [-1, 1]
 		if (p_sqrt_encoding) {
-			const double mag = Math::sqrt(MIN(ABS(sd) / range, 1.0));
+			const double mag = Math::sqrt(MIN(Math::abs(sd) / range, 1.0));
 			t = sd < 0.0 ? -mag : mag;
 		} else {
 			t = CLAMP(sd / range, -1.0, 1.0);

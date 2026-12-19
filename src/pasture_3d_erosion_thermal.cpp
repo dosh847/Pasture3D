@@ -29,7 +29,7 @@ struct TransferRecord {
 };
 
 inline double deg_to_rad(double p_deg) {
-	return p_deg * (Math_PI / 180.0);
+	return p_deg * (Math::PI / 180.0);
 }
 
 } // namespace

@@ -738,8 +738,8 @@ Vector4 Pasture3DWaterFFT::get_band_high() const {
 		// gasgiant's split: hand over to the next shorter cascade six of its fundamentals in, so each
 		// cascade's lowest modes -- the ones a tile repeat makes most visible -- come from the cascade above.
 		// Capped at this cascade's Nyquist so nothing it cannot represent is assigned to it.
-		float handover = 6.f * (float)Math_TAU / _cascade_lengths[order[n + 1]];
-		float nyquist = (float)Math_PI * (float)_resolution / _cascade_lengths[i];
+		float handover = 6.f * (float)Math::TAU / _cascade_lengths[order[n + 1]];
+		float nyquist = (float)Math::PI * (float)_resolution / _cascade_lengths[i];
 		hi[i] = MIN(handover, nyquist);
 	}
 	return hi;
@@ -753,7 +753,7 @@ PackedFloat32Array Pasture3DWaterFFT::get_spectrum_params(const int p_spectrum) 
 	float wind = MAX(k.wind_speed, 0.01f);
 	float fetch = MAX(k.fetch, 1.f);
 	out[0] = k.scale;
-	out[1] = k.direction_deg / 180.f * (float)Math_PI;
+	out[1] = k.direction_deg / 180.f * (float)Math::PI;
 	out[2] = k.spread_blend;
 	out[3] = CLAMP(k.swell, 0.01f, 1.f);
 	// JONSWAP fetch-limited alpha and peak frequency, as the reference's FillSpectrumStruct.
@@ -998,7 +998,7 @@ float Pasture3DWaterFFT::get_height_sigma() const {
 		if (!(displacing & (1 << c))) {
 			continue;
 		}
-		const double dk = Math_TAU / MAX(_cascade_lengths[c], 0.01f);
+		const double dk = Math::TAU / MAX(_cascade_lengths[c], 0.01f);
 		const double k_ring = LOW_RING * dk;
 		const double k_max = MIN(0.5 * _resolution * dk, (double)hi[c]);
 		PackedFloat32Array sp[2] = { get_spectrum_params(2 * c), get_spectrum_params(2 * c + 1) };
@@ -1066,7 +1066,7 @@ float Pasture3DWaterFFT::get_variance_wavelength(const float p_fraction) const {
 		if (!(displacing & (1 << c))) {
 			continue;
 		}
-		const double dk = Math_TAU / MAX(_cascade_lengths[c], 0.01f);
+		const double dk = Math::TAU / MAX(_cascade_lengths[c], 0.01f);
 		const double a = MAX(dk, (double)lo[c]);
 		const double b = MIN(0.5 * _resolution * dk, (double)hi[c]);
 		if (b <= a) {
@@ -1092,7 +1092,7 @@ float Pasture3DWaterFFT::get_variance_wavelength(const float p_fraction) const {
 			if (!(displacing & (1 << c))) {
 				continue;
 			}
-			const double dk = Math_TAU / MAX(_cascade_lengths[c], 0.01f);
+			const double dk = Math::TAU / MAX(_cascade_lengths[c], 0.01f);
 			if (k < MAX(dk, (double)lo[c]) || k > MIN(0.5 * _resolution * dk, (double)hi[c])) {
 				continue;
 			}
@@ -1124,10 +1124,10 @@ float Pasture3DWaterFFT::get_variance_wavelength(const float p_fraction) const {
 			const double k1 = k_lo * std::pow(k_hi / k_lo, (double)i / STEPS);
 			const double span = cumulative[i] - cumulative[i - 1];
 			const double t = span > 0.0 ? (target - cumulative[i - 1]) / span : 0.0;
-			return (float)(Math_TAU / (k0 + t * (k1 - k0)));
+			return (float)(Math::TAU / (k0 + t * (k1 - k0)));
 		}
 	}
-	return (float)(Math_TAU / k_hi);
+	return (float)(Math::TAU / k_hi);
 }
 
 void Pasture3DWaterFFT::set_spectrum_knob(const int p_spectrum, const StringName &p_knob, const float p_value) {

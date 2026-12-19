@@ -203,7 +203,7 @@ PackedFloat32Array godot::mask_grid(const PackedFloat32Array &p_surface, int p_g
 	const double dz = (double)p_rect.size.y / (double)std::max(p_gh, 1);
 	const double inv2x = 1.0 / (2.0 * std::max(dx, 1.0e-9));
 	const double inv2z = 1.0 / (2.0 * std::max(dz, 1.0e-9));
-	const double rad_to_deg_c = 180.0 / Math_PI;
+	const double rad_to_deg_c = 180.0 / Math::PI;
 
 	Pasture3DThreadPool::parallel_for_rows(p_gh, 16, [&](int z0, int z1) {
 		for (int iz = z0; iz < z1; iz++) {

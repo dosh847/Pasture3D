@@ -184,7 +184,7 @@ void Pasture3DEditor::_operate_map(const Vector3 &p_global_position, const real_
 	PackedVector3Array gradient_points = _brush_data["gradient_points"];
 
 	real_t randf = UtilityFunctions::randf();
-	real_t rot = randf * Math_PI * real_t(_brush_data["brush_spin_speed"]);
+	real_t rot = randf * Math::PI * real_t(_brush_data["brush_spin_speed"]);
 	if (_brush_data["align_to_view"]) {
 		rot += p_camera_direction;
 	}
@@ -1259,7 +1259,7 @@ void Pasture3DEditor::backup_region(const Ref<Pasture3DRegion> &p_region) {
 	// Backup region once at the start of an operation. Once Edited is set, this is skipped
 	if (_is_operating && p_region.is_valid() && !p_region->is_edited()) {
 		LOG(DEBUG, "Storing original copy of region: ", p_region->get_location());
-		Ref<Pasture3DRegion> orig_region = p_region->duplicate(true);
+		Ref<Pasture3DRegion> orig_region = p_region->duplicate_region(true);
 		_original_regions.push_back(orig_region);
 		_edited_regions.push_back(p_region);
 		p_region->set_edited(true);
@@ -1284,7 +1284,7 @@ void Pasture3DEditor::stop_operation() {
 			Ref<Pasture3DRegion> region = _edited_regions[i];
 			region->set_edited(false);
 			// Make duplicate for redo, necessary or redos won't work
-			Ref<Pasture3DRegion> redo_region = region->duplicate(true);
+			Ref<Pasture3DRegion> redo_region = region->duplicate_region(true);
 			_edited_regions[i] = redo_region;
 			if (Pasture3D::debug_level >= DEBUG) {
 				LOG(DEBUG, "Edited region:");

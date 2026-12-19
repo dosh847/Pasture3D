@@ -440,7 +440,9 @@ func update_decal() -> void:
 			return
 	
 	# Only show decal if in viewport or toolbars
-	var main: Control = EditorInterface.get_editor_main_screen()
+	var main: Control = get_node_3d_editor()
+	if not main:
+		return
 	var main_rect := Rect2(main.position, main.size)
 	main_rect.size.y += tool_settings.size.y
 	if not ( main_rect.has_point(plugin.viewport.get_mouse_position()) && plugin.mouse_in_main ):
@@ -787,15 +789,28 @@ func set_button_editor_icon(p_button: Button, p_icon_name: String) -> void:
 	p_button.icon = EditorInterface.get_base_control().get_theme_icon(p_icon_name, "EditorIcons")
 
 
+## The editor control that hosts the 3D viewports (Node3DEditor), or null.
+## Godot 4.8 turned main screens into docks: EditorInterface.get_editor_main_screen() is deprecated and
+## now returns an empty, hidden legacy container, so it can no longer be measured or searched. Walking
+## up from the first 3D editor viewport finds the same control on 4.7 and 4.8.
+func get_node_3d_editor() -> Control:
+	return _find_3d_viewport_ancestor("Node3DEditor") as Control
+
+
+func _find_3d_viewport_ancestor(p_class: String) -> Node:
+	var node: Node = EditorInterface.get_editor_viewport_3d(0)
+	while node:
+		if node.get_class() == p_class:
+			return node
+		node = node.get_parent()
+	return null
+
+
 ## Parents the live info readout into the 3D viewport itself rather than a dock, so the numbers
 ## sit next to the cursor they describe. The container is found by class name because the editor
 ## exposes no handle to it; a miss leaves live_info_panel null and every caller guards for that.
 func setup_live_info_panel() -> void:
-	var main_screen: Node = EditorInterface.get_editor_main_screen()
-	if not main_screen:
-		push_error("Pasture3DUI: setup_live_info_panel(): Failed to get main screen")
-		return
-	var viewport_container: Node = main_screen.find_child("*Node3DEditorViewportContainer*", true, false)
+	var viewport_container: Node = _find_3d_viewport_ancestor("Node3DEditorViewportContainer")
 	if not viewport_container:
 		push_error("Pasture3DUI: setup_live_info_panel(): Failed to get main viewport_container")
 		return

@@ -3,6 +3,12 @@ from glob import glob
 from pathlib import Path
 import os
 
+# Target the Godot 4.8 API by default. godot-cpp no longer falls back to a default version and fails
+# without one; its bundled extension_api-4-8.json is the 4.8-stable dump. Override on the command line
+# with api_version=4.x, or custom_api_file=<path> (which takes precedence).
+api_version = ARGUMENTS.get("api_version", "4.8")
+Export("api_version")
+
 # TODO: Do not copy environment after godot-cpp/test is updated <https://github.com/godotengine/godot-cpp/blob/master/test/SConstruct>.
 env = SConscript("godot-cpp/SConstruct")
 

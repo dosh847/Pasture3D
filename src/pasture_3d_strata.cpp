@@ -44,7 +44,7 @@ PackedFloat32Array godot::strata_grid(const PackedFloat32Array &p_surface, int p
 	const int lut_n = p_profile_lut.size();
 	const float *lut_ptr = p_profile_lut.ptr();
 
-	const double dipdir = p_dip_direction_deg * (Math_PI / 180.0);
+	const double dipdir = p_dip_direction_deg * (Math::PI / 180.0);
 	const double cos_dip = std::cos(dipdir);
 	const double sin_dip = std::sin(dipdir);
 	const double bh = std::max(p_band_height, 0.001);

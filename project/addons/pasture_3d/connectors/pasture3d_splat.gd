@@ -119,7 +119,7 @@ func _texture_names() -> String:
 		var label := "Texture %d" % i
 		var ta = terrain.assets.get_texture_asset(i)
 		if ta != null:
-			var nm: String = ta.get_name()
+			var nm: String = ta.get_asset_name()
 			if nm != "":
 				label = "%s (%d)" % [nm, i]
 		out.append(label)

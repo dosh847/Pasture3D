@@ -46,7 +46,7 @@ PackedFloat32Array godot::furrows_grid(int p_gw, int p_gh, const Rect2 &p_rect,
 	nz->set_frequency((real_t)(1.0 / std::max(p_wobble_size, 0.01)));
 	nz->set_seed(p_seed);
 
-	const double dir = p_direction_deg * (Math_PI / 180.0);
+	const double dir = p_direction_deg * (Math::PI / 180.0);
 	const double cos_dir = std::cos(dir);
 	const double sin_dir = std::sin(dir);
 	const double sp = std::max(p_spacing, 0.001);

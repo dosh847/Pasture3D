@@ -232,7 +232,7 @@ func _usable_assets() -> Pasture3DAssets:
 		if asset == null:
 			continue
 		if asset.get_albedo_texture() == null or asset.get_normal_texture() == null:
-			dropped.append(asset.get_name())
+			dropped.append(asset.get_asset_name())
 			continue
 		asset.set_id(kept.size()) # ids must stay contiguous from 0
 		kept.append(asset)

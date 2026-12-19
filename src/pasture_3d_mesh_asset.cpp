@@ -54,7 +54,7 @@ Ref<ArrayMesh> Pasture3DMeshAsset::_create_generated_mesh(const GenType p_type) 
 		z = start_pos.y;
 		real_t angle = 0.f;
 		if (m > 1) {
-			angle = (m - 1) * Math_PI / _generated_faces;
+			angle = (m - 1) * Math::PI / _generated_faces;
 		}
 		for (int j = 0; j <= 1; j++) {
 			x = start_pos.x;
@@ -174,7 +174,7 @@ void Pasture3DMeshAsset::clear() {
 	_thumbnail.unref();
 }
 
-void Pasture3DMeshAsset::set_name(const String &p_name) {
+void Pasture3DMeshAsset::set_asset_name(const String &p_name) {
 	if (p_name.length() > 96) {
 		LOG(WARN, "Name too long, truncating to 96 characters");
 	}
@@ -593,8 +593,8 @@ void Pasture3DMeshAsset::_bind_methods() {
 	ADD_SIGNAL(MethodInfo("instance_count_changed"));
 
 	ClassDB::bind_method(D_METHOD("clear"), &Pasture3DMeshAsset::clear);
-	ClassDB::bind_method(D_METHOD("set_name", "name"), &Pasture3DMeshAsset::set_name);
-	ClassDB::bind_method(D_METHOD("get_name"), &Pasture3DMeshAsset::get_name);
+	ClassDB::bind_method(D_METHOD("set_asset_name", "name"), &Pasture3DMeshAsset::set_asset_name);
+	ClassDB::bind_method(D_METHOD("get_asset_name"), &Pasture3DMeshAsset::get_asset_name);
 	ClassDB::bind_method(D_METHOD("set_id", "id"), &Pasture3DMeshAsset::set_id);
 	ClassDB::bind_method(D_METHOD("get_id"), &Pasture3DMeshAsset::get_id);
 	ClassDB::bind_method(D_METHOD("set_highlighted", "enabled"), &Pasture3DMeshAsset::set_highlighted);
@@ -663,7 +663,7 @@ void Pasture3DMeshAsset::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("get_instance_count"), &Pasture3DMeshAsset::get_instance_count);
 
-	ADD_PROPERTY(PropertyInfo(Variant::STRING, "name", PROPERTY_HINT_NONE), "set_name", "get_name");
+	ADD_PROPERTY(PropertyInfo(Variant::STRING, "name", PROPERTY_HINT_NONE), "set_asset_name", "get_asset_name");
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "id", PROPERTY_HINT_NONE), "set_id", "get_id");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "enabled", PROPERTY_HINT_NONE), "set_enabled", "is_enabled");
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "scene_file", PROPERTY_HINT_RESOURCE_TYPE, "PackedScene"), "set_scene_file", "get_scene_file");

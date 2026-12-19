@@ -23,13 +23,15 @@ concurrency:
 env:
   # Must match the editor the project targets (compatibility_minimum in the .gdextension) and the asset
   # name on the Godot release. Bumping the engine is these two lines and nothing else.
-  GODOT_VERSION: "4.7-stable"
-  GODOT_ASSET: "Godot_v4.7-stable_linux.x86_64"
+  GODOT_VERSION: "4.8-stable"
+  GODOT_ASSET: "Godot_v4.8-stable_linux.x86_64"
 
 jobs:
   gates:
     name: 🧪 Headless gates
-    runs-on: ubuntu-22.04
+    # 24.04 for GCC 13: GCC 11 (22.04) rejects the multi-line raw-string GLSL #defines in
+    # pasture_3d_graph_gpu.cpp, so the build had been failing on main before any gate ran.
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:

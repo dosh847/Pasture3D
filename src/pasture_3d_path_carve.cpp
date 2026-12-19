@@ -143,7 +143,7 @@ Dictionary godot::path_carve_grid_geom(const Pasture3DPathGeom &p_geom,
 
 	const double flat_hw = std::max(p_params.flat_width, 0.0);
 	// tan of the flank angle, floored so a zero angle cannot divide by zero into an infinite reach.
-	const double slope_tan = std::max(std::tan(std::clamp(p_params.slope_angle, 0.5, 89.5) * Math_PI / 180.0),
+	const double slope_tan = std::max(std::tan(std::clamp(p_params.slope_angle, 0.5, 89.5) * Math::PI / 180.0),
 			1.0e-4);
 	const double falloff = std::max(p_params.falloff, 0.0);
 	const double falloff_d = std::max(falloff, 1.0e-3);

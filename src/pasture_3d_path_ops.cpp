@@ -916,7 +916,7 @@ Dictionary path_meanderize_solve(const PackedVector2Array &p_points,
 				}
 
 				float s = s_ptr[i];
-				float u = ((float)Math_TAU * s) / wl;
+				float u = ((float)Math::TAU * s) / wl;
 				float swing = Math::sin(u + phi_0);
 				float harmonic = 0.3f * Math::sin(2.0f * u + phi_0 * 1.7f);
 				float noise_val = path_noise1d(s / (wl * 0.5f), p_seed + 101);
